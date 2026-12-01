@@ -9,7 +9,7 @@ public class GestorDatos {
 	public static void cargarPersonajes() {
 		personajes.clear();
 
-		// Los 5 primeros desbloqueados para historia
+		
 		personajes.add(new Personaje(
 			"RYU", "JAPON", 26, "1,75 m", "85 kg", 30, 29, 31,
 			"Luchador entrenado por Gouken famoso por su potente Hadoken, golpe ganador con el que derroto a Sagat en el primer torneo y lo hirio gravemente.",
@@ -45,7 +45,7 @@ public class GestorDatos {
 			"imagenes/honda.png", "imagenes/gifs/honda.gif", true
 		));
 
-		// Resto de personajes bloqueados
+		
 		personajes.add(new Personaje(
 			"DHALSIM", "INDIA", 58, "1,76 m", "65 kg", 27, 34, 29,
 			"Pacifista pero entro a un torneo de lucha para recaudar dinero para su aldea empobrecida. Ha dedicado su vida a la meditacion lo que le permite expulsar fuego por la boca y estirar su cuerpo.",
