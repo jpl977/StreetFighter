@@ -22,3 +22,16 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+/bin/
+
+# Eclipse
+bin/
+.metadata/
+
+# Generado por el juego
+estadisticas.csv
+
+# Sistema operativo
+Thumbs.db
+desktop.ini
+.DS_Store
