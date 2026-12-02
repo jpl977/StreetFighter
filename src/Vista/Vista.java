@@ -12,6 +12,7 @@ public class Vista extends JFrame {
 
 	public PanelMenu panelMenu;
 	public PanelDescripcion panelDescripcion;
+	public PanelAyuda panelAyuda;
 
 	public Vista() {
 		setTitle("Street Fighter - Simulador de Combate");
@@ -26,8 +27,11 @@ public class Vista extends JFrame {
 
 		panelMenu = new PanelMenu();
 		panelDescripcion = new PanelDescripcion();
+		panelAyuda = new PanelAyuda();
 
 		panelContenedor.add(panelMenu, "PANEL_MENU");
 		panelContenedor.add(panelDescripcion, "PANEL_DESCRIPCION");
+		panelContenedor.add(panelAyuda, "PANEL_AYUDA");
 	}
 }
+
