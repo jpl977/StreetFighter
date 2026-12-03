@@ -17,9 +17,12 @@ public class ControladorSeleccion implements ActionListener {
 	private boolean eligiendoCPU;
 	private int indiceSeleccionado;
 	private Personaje jugadorElegido;
-
-	public ControladorSeleccion(Vista vista) {
+	private ControladorCombate controladorCombate;
+	
+	
+	public ControladorSeleccion(Vista vista, ControladorCombate controladorCombate) {
 		this.vista = vista;
+		this.controladorCombate = controladorCombate;
 		this.indiceSeleccionado = 0;
 
 		for (int i = 0; i < 15; i++) {
@@ -109,9 +112,8 @@ public class ControladorSeleccion implements ActionListener {
 				aviso.start();
 			} else {
 				Personaje cpuElegido = elegido;
-				HiloError aviso = new HiloError(vista.panelSeleccion.lblErrorSeleccion,
-					jugadorElegido.getNombre() + " VS " + cpuElegido.getNombre() + " (el combate todavia no esta disponible)");
-				aviso.start();
+				vista.cardLayout.show(vista.panelContenedor, "PANEL_COMBATE");
+				controladorCombate.iniciarEnfrentamiento(jugadorElegido, cpuElegido);
 			}
 		}
 

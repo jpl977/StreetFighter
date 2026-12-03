@@ -9,12 +9,14 @@ public class Controlador implements ActionListener {
 	private Vista vista;
 	private ControladorDescripcion controladorDescripcion;
 	private ControladorSeleccion controladorSeleccion;
+	private ControladorCombate controladorCombate;
 
 	public Controlador(Vista vista) {
 		this.vista = vista;
 
+		this.controladorCombate = new ControladorCombate(vista);
 		this.controladorDescripcion = new ControladorDescripcion(vista);
-		this.controladorSeleccion = new ControladorSeleccion(vista);
+		this.controladorSeleccion = new ControladorSeleccion(vista, controladorCombate);
 
 		this.vista.panelMenu.btnDescripcion.addActionListener(this);
 		this.vista.panelMenu.btnAyuda.addActionListener(this);
