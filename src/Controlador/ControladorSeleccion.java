@@ -13,13 +13,12 @@ import Vista.Vista;
 public class ControladorSeleccion implements ActionListener {
 
 	private Vista vista;
+	private ControladorCombate controladorCombate;
 	private boolean esModoHistoria;
 	private boolean eligiendoCPU;
 	private int indiceSeleccionado;
 	private Personaje jugadorElegido;
-	private ControladorCombate controladorCombate;
-	
-	
+
 	public ControladorSeleccion(Vista vista, ControladorCombate controladorCombate) {
 		this.vista = vista;
 		this.controladorCombate = controladorCombate;
@@ -29,6 +28,7 @@ public class ControladorSeleccion implements ActionListener {
 			this.vista.panelSeleccion.botonesPersonajes[i].addActionListener(this);
 		}
 		this.vista.panelSeleccion.btnSeleccionar.addActionListener(this);
+		this.vista.panelSeleccion.btnComenzarTorneo.addActionListener(this);
 		this.vista.panelSeleccion.btnVolver.addActionListener(this);
 	}
 
@@ -37,6 +37,7 @@ public class ControladorSeleccion implements ActionListener {
 		this.eligiendoCPU = false;
 		this.jugadorElegido = null;
 		this.indiceSeleccionado = 0;
+		this.vista.panelSeleccion.panelIntroHistoria.setVisible(false);
 
 		if (modoHistoria) {
 			vista.panelSeleccion.lblRolSeleccion.setText("MODO HISTORIA");
@@ -52,12 +53,7 @@ public class ControladorSeleccion implements ActionListener {
 		for (int i = 0; i < 15; i++) {
 			Personaje p = GestorDatos.personajes.get(i);
 			boolean disponible = !esModoHistoria || p.isDesbloqueado();
-			String ruta;
-			if (disponible) {
-			    ruta = p.getRutaImagen();
-			} else {
-			    ruta = "imagenes/bloqueado.png";
-			}
+			String ruta = disponible ? p.getRutaImagen() : "imagenes/bloqueado.png";
 
 			ImageIcon iconoOriginal = new ImageIcon(ruta);
 			Image imgEscalada = iconoOriginal.getImage().getScaledInstance(108, 130, Image.SCALE_SMOOTH);
@@ -91,7 +87,7 @@ public class ControladorSeleccion implements ActionListener {
 				Personaje p = GestorDatos.personajes.get(i);
 				if (esModoHistoria && !p.isDesbloqueado()) {
 					HiloError error = new HiloError(vista.panelSeleccion.lblErrorSeleccion,
-						"Personaje bloqueado: derrotalo en Modo Historia para desbloquearlo.");
+						"Personaje bloqueado: derrotalo y vence a M.BISON en Modo Historia para desbloquearlo.");
 					error.start();
 				} else {
 					seleccionarIndice(i);
@@ -103,23 +99,54 @@ public class ControladorSeleccion implements ActionListener {
 		if (e.getSource() == vista.panelSeleccion.btnSeleccionar) {
 			Personaje elegido = GestorDatos.personajes.get(indiceSeleccionado);
 
-			if (!eligiendoCPU) {
+			if (esModoHistoria) {
+				if (!elegido.isDesbloqueado()) {
+					HiloError error = new HiloError(vista.panelSeleccion.lblErrorSeleccion,
+						"Debes elegir un personaje desbloqueado.");
+					error.start();
+					return;
+				}
 				jugadorElegido = elegido;
-				eligiendoCPU = true;
-				vista.panelSeleccion.lblRolSeleccion.setText("RIVAL (CPU)");
-				HiloError aviso = new HiloError(vista.panelSeleccion.lblErrorSeleccion,
-					"Jugador elegido: " + jugadorElegido.getNombre() + ". Ahora elige al rival CPU.");
-				aviso.start();
+				mostrarIntroHistoria(jugadorElegido);
 			} else {
-				Personaje cpuElegido = elegido;
-				vista.cardLayout.show(vista.panelContenedor, "PANEL_COMBATE");
-				controladorCombate.iniciarEnfrentamiento(jugadorElegido, cpuElegido);
+				if (!eligiendoCPU) {
+					jugadorElegido = elegido;
+					eligiendoCPU = true;
+					vista.panelSeleccion.lblRolSeleccion.setText("RIVAL (CPU)");
+					HiloError aviso = new HiloError(vista.panelSeleccion.lblErrorSeleccion,
+						"Jugador elegido: " + jugadorElegido.getNombre() + ". Ahora elige al rival CPU.");
+					aviso.start();
+				} else {
+					Personaje cpuElegido = elegido;
+					vista.cardLayout.show(vista.panelContenedor, "PANEL_COMBATE");
+					controladorCombate.iniciarEnfrentamiento(jugadorElegido, cpuElegido);
+				}
 			}
 		}
 
+		if (e.getSource() == vista.panelSeleccion.btnComenzarTorneo) {
+			vista.panelSeleccion.panelIntroHistoria.setVisible(false);
+			vista.cardLayout.show(vista.panelContenedor, "PANEL_COMBATE");
+			controladorCombate.iniciarModoHistoria(jugadorElegido);
+		}
+
 		if (e.getSource() == vista.panelSeleccion.btnVolver) {
+			vista.panelSeleccion.panelIntroHistoria.setVisible(false);
 			vista.cardLayout.show(vista.panelContenedor, "PANEL_MENU");
 		}
 	}
 
+	private void mostrarIntroHistoria(Personaje p) {
+		vista.panelSeleccion.lblIntroTitulo.setText("MODO HISTORIA - " + p.getNombre());
+		vista.panelSeleccion.txtIntroHistoria.setText(
+			"Nacionalidad: " + p.getNacionalidad() + "\n" +
+			"Edad: " + p.getEdad() + " | Estatura: " + p.getEstatura() + " | Peso: " + p.getPeso() + "\n\n" +
+			p.getDescripcion() + "\n\n" +
+			"Deberas derrotar a 4 rivales aleatorios, a un 5o luchador bloqueado y finalmente vencer a M.BISON para desbloquearlo y ganar el torneo."
+		);
+		ImageIcon iconoOriginal = new ImageIcon(p.getRutaImagen());
+		Image imgEscalada = iconoOriginal.getImage().getScaledInstance(200, 220, Image.SCALE_SMOOTH);
+		vista.panelSeleccion.lblIntroFoto.setIcon(new ImageIcon(imgEscalada));
+		vista.panelSeleccion.panelIntroHistoria.setVisible(true);
+	}
 }
