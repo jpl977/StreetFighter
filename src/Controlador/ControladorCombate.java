@@ -28,7 +28,6 @@ public class ControladorCombate implements ActionListener {
 
 	private boolean esModoHistoria;
 	private ArrayList<Personaje> rivalesHistoria;
-	private Personaje personajeADesbloquear;
 	private int combatesGanadosHistoria;
 	private boolean combateTerminado;
 	private boolean jugadorGanoCombate;
@@ -58,7 +57,7 @@ public class ControladorCombate implements ActionListener {
 		this.esModoHistoria = false;
 		this.jugador = jugador;
 		this.cpu = cpu;
-		vista.panelCombate.lblRonda.setText("ENFRENTAMIENTO 1 VS 1");
+		vista.panelCombate.lblRonda.setText("ENFRENTAMIENTO 1 VS 1 (" + GestorDatos.dificultad + ")");
 		prepararCombate();
 	}
 
@@ -66,48 +65,18 @@ public class ControladorCombate implements ActionListener {
 		this.esModoHistoria = true;
 		this.jugador = jugador;
 		this.combatesGanadosHistoria = 0;
-		this.personajeADesbloquear = null;
 
-		// 1. Buscar los personajes que aun estan bloqueados (sin contar M.BISON)
-		ArrayList<Personaje> bloqueados = new ArrayList<Personaje>();
+		ArrayList<Personaje> candidatos = new ArrayList<Personaje>();
 		for (Personaje p : GestorDatos.personajes) {
-			if (!p.isDesbloqueado() && !p.getNombre().equals("M.BISON")) {
-				bloqueados.add(p);
+			if (!p.getNombre().equals(jugador.getNombre()) && !p.getNombre().equals("M.BISON")) {
+				candidatos.add(p);
 			}
 		}
-
-		// Elegir aleatoriamente el 5o rival de entre los que NO estan desbloqueados
-		if (!bloqueados.isEmpty()) {
-			Collections.shuffle(bloqueados);
-			this.personajeADesbloquear = bloqueados.get(0);
-		}
-
-		// 2. Elegir los 4 primeros rivales totalmente aleatorios (excluyendo jugador, M.BISON y el 5o)
-		ArrayList<Personaje> candidatosPrimerosCuatro = new ArrayList<Personaje>();
-		for (Personaje p : GestorDatos.personajes) {
-			boolean esJugador = p.getNombre().equals(jugador.getNombre());
-			boolean esJefe = p.getNombre().equals("M.BISON");
-			boolean esQuinto = (personajeADesbloquear != null && p.getNombre().equals(personajeADesbloquear.getNombre()));
-
-			if (!esJugador && !esJefe && !esQuinto) {
-				candidatosPrimerosCuatro.add(p);
-			}
-		}
-		Collections.shuffle(candidatosPrimerosCuatro);
-
+		Collections.shuffle(candidatos);
 		rivalesHistoria.clear();
-		for (int i = 0; i < 4; i++) {
-			rivalesHistoria.add(candidatosPrimerosCuatro.get(i));
+		for (int i = 0; i < 5; i++) {
+			rivalesHistoria.add(candidatos.get(i));
 		}
-
-		// El 5o combate es contra el bloqueado (si ya estuvieran todos desbloqueados, uno aleatorio)
-		if (personajeADesbloquear != null) {
-			rivalesHistoria.add(personajeADesbloquear);
-		} else {
-			rivalesHistoria.add(candidatosPrimerosCuatro.get(4));
-		}
-
-		// El 6o combate siempre es contra el jefe final M.BISON
 		rivalesHistoria.add(GestorDatos.buscarPorNombre("M.BISON"));
 
 		lanzarSiguienteCombateHistoria();
@@ -116,11 +85,9 @@ public class ControladorCombate implements ActionListener {
 	private void lanzarSiguienteCombateHistoria() {
 		this.cpu = rivalesHistoria.get(combatesGanadosHistoria);
 		if (combatesGanadosHistoria == 5) {
-			vista.panelCombate.lblRonda.setText("COMBATE 6 (FINAL) - JEFE: M.BISON!");
-		} else if (combatesGanadosHistoria == 4) {
-			vista.panelCombate.lblRonda.setText("MODO HISTORIA - COMBATE 5 DE 6 (ASPIRANTE A DESBLOQUEAR)");
+			vista.panelCombate.lblRonda.setText("COMBATE FINAL - JEFE: M.BISON!");
 		} else {
-			vista.panelCombate.lblRonda.setText("MODO HISTORIA - COMBATE " + (combatesGanadosHistoria + 1) + " DE 6");
+			vista.panelCombate.lblRonda.setText("MODO HISTORIA - COMBATE " + (combatesGanadosHistoria + 1) + " DE 5");
 		}
 		prepararCombate();
 	}
@@ -170,6 +137,9 @@ public class ControladorCombate implements ActionListener {
 			procesarContinuar();
 		}
 		if (e.getSource() == vista.panelCombate.btnVolver) {
+			if (esModoHistoria) {
+				GestorDatos.resetearDesbloqueosHistoria();
+			}
 			vista.panelCombate.panelResultado.setVisible(false);
 			vista.cardLayout.show(vista.panelContenedor, "PANEL_MENU");
 		}
@@ -181,10 +151,31 @@ public class ControladorCombate implements ActionListener {
 	}
 
 	private String elegirAccionCPU() {
-		int tirada = random.nextInt(3);
-		if (tirada == 0) return "ATACAR";
-		if (tirada == 1) return "DEFENDER";
-		return "DESCANSAR";
+		int tirada = random.nextInt(100);
+
+		if (cansancioCPU < 25) {
+			if (GestorDatos.dificultad.equals("DIFICIL")) {
+				return (tirada < 85) ? "DESCANSAR" : "DEFENDER";
+			} else if (GestorDatos.dificultad.equals("NORMAL")) {
+				return (tirada < 70) ? "DESCANSAR" : "DEFENDER";
+			} else {
+				return (tirada < 45) ? "DESCANSAR" : "ATACAR";
+			}
+		}
+
+		if (GestorDatos.dificultad.equals("DIFICIL")) {
+			if (tirada < 55) return "ATACAR";
+			if (tirada < 85) return "DEFENDER";
+			return "DESCANSAR";
+		} else if (GestorDatos.dificultad.equals("NORMAL")) {
+			if (tirada < 45) return "ATACAR";
+			if (tirada < 75) return "DEFENDER";
+			return "DESCANSAR";
+		} else {
+			if (tirada < 35) return "ATACAR";
+			if (tirada < 60) return "DEFENDER";
+			return "DESCANSAR";
+		}
 	}
 
 	private void ejecutarTurno(String accionJugador) {
@@ -312,18 +303,14 @@ public class ControladorCombate implements ActionListener {
 			vista.panelCombate.lblTituloResultado.setForeground(new Color(90, 235, 130));
 
 			if (esModoHistoria) {
+				if (!cpu.isDesbloqueado()) {
+					cpu.setDesbloqueado(true);
+					vista.panelCombate.lblDesbloqueo.setText("NUEVO PERSONAJE DESBLOQUEADO: " + cpu.getNombre() + "!");
+				}
 				if (combatesGanadosHistoria == 5) {
-					// Solo se desbloquea el 5o rival al derrotar a M.BISON (6o combate)
-					if (personajeADesbloquear != null && !personajeADesbloquear.isDesbloqueado()) {
-						personajeADesbloquear.setDesbloqueado(true);
-						vista.panelCombate.lblDesbloqueo.setText("NUEVO PERSONAJE DESBLOQUEADO: " + personajeADesbloquear.getNombre() + "!");
-					}
 					vista.panelCombate.lblTituloResultado.setText("CAMPEON DEL TORNEO!");
 					vista.panelCombate.btnContinuar.setText("VOLVER AL MENU");
 				} else {
-					if (combatesGanadosHistoria == 4 && personajeADesbloquear != null) {
-						vista.panelCombate.lblDesbloqueo.setText("Derrota ahora a M.BISON para desbloquear a " + personajeADesbloquear.getNombre() + "!");
-					}
 					vista.panelCombate.btnContinuar.setText("SIGUIENTE COMBATE");
 				}
 			} else {
@@ -340,7 +327,7 @@ public class ControladorCombate implements ActionListener {
 		if (esModoHistoria && ganaJugador && combatesGanadosHistoria == 5) {
 			resumen += "\n--- FINAL DE LA HISTORIA DE " + jugador.getNombre() + " ---\n" + jugador.getFinalHistoria();
 		} else if (esModoHistoria && !ganaJugador) {
-			resumen += "\nHas caido en combate. No has conseguido vencer a M.BISON, por lo que no desbloqueas el nuevo luchador y el torneo se reinicia.";
+			resumen += "\nHas caido en combate. Volveras a la seleccion de personaje con tus luchadores desbloqueados, pero la cuenta de rivales derrotados se reiniciara a 0.";
 		}
 
 		vista.panelCombate.txtResumenCombate.setText(resumen);

@@ -2,6 +2,7 @@ package Controlador;
 
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import Modelo.GestorDatos;
 import Vista.Vista;
 
 public class Controlador implements ActionListener {
@@ -23,6 +24,7 @@ public class Controlador implements ActionListener {
 		this.vista.panelMenu.btnEnfrentamiento.addActionListener(this);
 		this.vista.panelMenu.btnDescripcion.addActionListener(this);
 		this.vista.panelMenu.btnAyuda.addActionListener(this);
+		this.vista.panelMenu.comboBoxDificultad.addActionListener(this);
 
 		this.vista.panelDescripcion.btnVolver.addActionListener(this);
 		this.vista.panelAyuda.btnVolver.addActionListener(this);
@@ -30,7 +32,12 @@ public class Controlador implements ActionListener {
 
 	@Override
 	public void actionPerformed(ActionEvent e) {
+		if (e.getSource() == vista.panelMenu.comboBoxDificultad) {
+			GestorDatos.dificultad = vista.panelMenu.comboBoxDificultad.getSelectedItem().toString();
+		}
+
 		if (e.getSource() == vista.panelMenu.btnModoHistoria) {
+			GestorDatos.resetearDesbloqueosHistoria();
 			controladorSeleccion.abrirSeleccion(true);
 			vista.cardLayout.show(vista.panelContenedor, "PANEL_SELECCION");
 		}
