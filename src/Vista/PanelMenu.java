@@ -21,6 +21,7 @@ public class PanelMenu extends JPanel {
 	public JButton btnEnfrentamiento;
 	public JButton btnDescripcion;
 	public JButton btnAyuda;
+	public JButton btnEstadisticas;
 	public JLabel lblDificultad;
 	public JComboBox<String> comboBoxDificultad;
 
@@ -83,6 +84,15 @@ public class PanelMenu extends JPanel {
 		btnAyuda.setFocusPainted(false);
 		btnAyuda.setBounds(65, 362, 310, 50);
 		panel.add(btnAyuda);
+
+		btnEstadisticas = new JButton("Estadisticas Generales");
+		btnEstadisticas.setBackground(new Color(110, 175, 230));
+		btnEstadisticas.setForeground(Color.BLACK);
+		btnEstadisticas.setFont(new Font("Tahoma", Font.BOLD, 17));
+		btnEstadisticas.setBorder(new LineBorder(Color.BLACK, 2));
+		btnEstadisticas.setFocusPainted(false);
+		btnEstadisticas.setBounds(65, 429, 310, 50);
+		panel.add(btnEstadisticas);
 
 		lblDificultad = new JLabel("Dificultad CPU:");
 		lblDificultad.setForeground(Color.WHITE);

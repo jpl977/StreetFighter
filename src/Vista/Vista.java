@@ -11,10 +11,11 @@ public class Vista extends JFrame {
 	public JPanel panelContenedor;
 
 	public PanelMenu panelMenu;
-	public PanelDescripcion panelDescripcion;
-	public PanelAyuda panelAyuda;
 	public PanelSeleccion panelSeleccion;
 	public PanelCombate panelCombate;
+	public PanelDescripcion panelDescripcion;
+	public PanelAyuda panelAyuda;
+	public PanelEstadisticas panelEstadisticas;
 
 	public Vista() {
 		setTitle("Street Fighter - Simulador de Combate");
@@ -28,16 +29,17 @@ public class Vista extends JFrame {
 		setContentPane(panelContenedor);
 
 		panelMenu = new PanelMenu();
-		panelDescripcion = new PanelDescripcion();
-		panelAyuda = new PanelAyuda();
 		panelSeleccion = new PanelSeleccion();
 		panelCombate = new PanelCombate();
+		panelDescripcion = new PanelDescripcion();
+		panelAyuda = new PanelAyuda();
+		panelEstadisticas = new PanelEstadisticas();
 
 		panelContenedor.add(panelMenu, "PANEL_MENU");
+		panelContenedor.add(panelSeleccion, "PANEL_SELECCION");
+		panelContenedor.add(panelCombate, "PANEL_COMBATE");
 		panelContenedor.add(panelDescripcion, "PANEL_DESCRIPCION");
 		panelContenedor.add(panelAyuda, "PANEL_AYUDA");
-		panelContenedor.add(panelSeleccion,"PANEL_SELECCION");
-		panelContenedor.add(panelCombate, "PANEL_COMBATE");
+		panelContenedor.add(panelEstadisticas, "PANEL_ESTADISTICAS");
 	}
 }
-

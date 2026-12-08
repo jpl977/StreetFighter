@@ -129,11 +129,12 @@ public class ControladorSeleccion implements ActionListener {
 			vista.cardLayout.show(vista.panelContenedor, "PANEL_COMBATE");
 			controladorCombate.iniciarModoHistoria(jugadorElegido);
 		}
-
 		if (e.getSource() == vista.panelSeleccion.btnVolver) {
-			vista.panelSeleccion.panelIntroHistoria.setVisible(false);
+			vista.panelCombate.panelResultado.setVisible(false);
 			vista.cardLayout.show(vista.panelContenedor, "PANEL_MENU");
 		}
+
+		
 	}
 
 	private void mostrarIntroHistoria(Personaje p) {
