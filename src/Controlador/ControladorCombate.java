@@ -12,12 +12,15 @@ import javax.swing.JProgressBar;
 import Modelo.GestorDatos;
 import Modelo.Personaje;
 import Vista.Vista;
+import java.util.Collections;
 
 public class ControladorCombate implements ActionListener {
 
 	private Vista vista;
 	private ControladorSeleccion controladorSeleccion;
 	private Random random;
+	private HiloTemporizador hiloTiempo;
+
 
 	private Personaje jugador;
 	private Personaje cpu;
@@ -28,9 +31,17 @@ public class ControladorCombate implements ActionListener {
 
 	private boolean esModoHistoria;
 	private ArrayList<Personaje> rivalesHistoria;
+	private Personaje personajeADesbloquear;
 	private int combatesGanadosHistoria;
 	private boolean combateTerminado;
 	private boolean jugadorGanoCombate;
+
+	private int turnos;
+	private int danoRealizadoJugador;
+	private int danoRepelidoJugador;
+	private int ataquesUsados;
+	private int defensasUsadas;
+	private int descansosUsados;
 
 	public ControladorCombate(Vista vista) {
 		this.vista = vista;
@@ -65,20 +76,36 @@ public class ControladorCombate implements ActionListener {
 		this.esModoHistoria = true;
 		this.jugador = jugador;
 		this.combatesGanadosHistoria = 0;
-
-		ArrayList<Personaje> candidatos = new ArrayList<Personaje>();
+		this.personajeADesbloquear = null;
+		ArrayList<Personaje> bloqueados = new ArrayList<Personaje>();
+		ArrayList<Personaje> desbloqueados = new ArrayList<Personaje>();
 		for (Personaje p : GestorDatos.personajes) {
 			if (!p.getNombre().equals(jugador.getNombre()) && !p.getNombre().equals("M.BISON")) {
-				candidatos.add(p);
+				if (p.isDesbloqueado()) {
+					desbloqueados.add(p);
+				} else {
+					bloqueados.add(p);
+				}
 			}
 		}
-		Collections.shuffle(candidatos);
+		Collections.shuffle(bloqueados);
+		if (!bloqueados.isEmpty()) {
+			personajeADesbloquear = bloqueados.remove(0);
+		}
+		ArrayList<Personaje> otros = new ArrayList<Personaje>();
+		otros.addAll(bloqueados);
+		otros.addAll(desbloqueados);
+		Collections.shuffle(otros);
 		rivalesHistoria.clear();
-		for (int i = 0; i < 5; i++) {
-			rivalesHistoria.add(candidatos.get(i));
+		for (int i = 0; i < 4; i++) {
+			rivalesHistoria.add(otros.get(i));
+		}
+		if (personajeADesbloquear != null) {
+			rivalesHistoria.add(personajeADesbloquear);
+		} else {
+			rivalesHistoria.add(otros.get(4));
 		}
 		rivalesHistoria.add(GestorDatos.buscarPorNombre("M.BISON"));
-
 		lanzarSiguienteCombateHistoria();
 	}
 
@@ -100,6 +127,13 @@ public class ControladorCombate implements ActionListener {
 		this.combateTerminado = false;
 		this.jugadorGanoCombate = false;
 
+		this.turnos = 0;
+		this.danoRealizadoJugador = 0;
+		this.danoRepelidoJugador = 0;
+		this.ataquesUsados = 0;
+		this.defensasUsadas = 0;
+		this.descansosUsados = 0;
+
 		vista.panelCombate.panelResultado.setVisible(false);
 		vista.panelCombate.lblKOJugador.setVisible(false);
 		vista.panelCombate.lblKOCPU.setVisible(false);
@@ -108,18 +142,29 @@ public class ControladorCombate implements ActionListener {
 		vista.panelCombate.lblNombreJugador.setText(jugador.getNombre());
 		vista.panelCombate.lblNombreCPU.setText(cpu.getNombre());
 
-		// Cargar directamente los GIFs animados (220x220) sin escalar para que mantengan la animacion
 		vista.panelCombate.lblFotoJugador.setIcon(new ImageIcon(jugador.getRutaGif()));
 		vista.panelCombate.lblFotoCPU.setIcon(new ImageIcon(cpu.getRutaGif()));
 
 		vista.panelCombate.lblInfoCombate.setText("Combate iniciado: " + jugador.getNombre() + " vs " + cpu.getNombre());
 		actualizarMarcadores();
+		
+		hiloTiempo = new HiloTemporizador(vista, this);
+		hiloTiempo.start();
+	}
+	
+	private void detenerTemporizador() {
+		if (hiloTiempo != null) {
+			hiloTiempo.detener();
+		}
 	}
 
 	private void habilitarBotonesCombate(boolean estado) {
 		vista.panelCombate.btnAtacar.setEnabled(estado);
 		vista.panelCombate.btnDefender.setEnabled(estado);
 		vista.panelCombate.btnDescansar.setEnabled(estado);
+		vista.panelCombate.btnAtacar.setVisible(estado);
+		vista.panelCombate.btnDefender.setVisible(estado);
+		vista.panelCombate.btnDescansar.setVisible(estado);
 	}
 
 	@Override
@@ -137,9 +182,6 @@ public class ControladorCombate implements ActionListener {
 			procesarContinuar();
 		}
 		if (e.getSource() == vista.panelCombate.btnVolver) {
-			if (esModoHistoria) {
-				GestorDatos.resetearDesbloqueosHistoria();
-			}
 			vista.panelCombate.panelResultado.setVisible(false);
 			vista.cardLayout.show(vista.panelContenedor, "PANEL_MENU");
 		}
@@ -182,6 +224,12 @@ public class ControladorCombate implements ActionListener {
 		if (combateTerminado) {
 			return;
 		}
+		turnos++;
+
+		if (accionJugador.equals("ATACAR")) ataquesUsados++;
+		if (accionJugador.equals("DEFENDER")) defensasUsadas++;
+		if (accionJugador.equals("DESCANSAR")) descansosUsados++;
+
 		String accionCPU = elegirAccionCPU();
 
 		int valJugador = 0;
@@ -251,6 +299,9 @@ public class ControladorCombate implements ActionListener {
 			if (accionJugador.equals("DEFENDER") && !jugadorFallo) {
 				if (valCPU > valJugador) {
 					danoAJugador = valCPU - valJugador;
+					danoRepelidoJugador += valJugador;
+				} else {
+					danoRepelidoJugador += valCPU;
 				}
 			} else {
 				danoAJugador = valCPU;
@@ -259,11 +310,12 @@ public class ControladorCombate implements ActionListener {
 
 		vidaCPU -= danoACPU;
 		vidaJugador -= danoAJugador;
+		danoRealizadoJugador += danoACPU;
 
 		String txtJ = jugadorFallo ? accionJugador + " (SIN ENERGIA)" : accionJugador + " (" + valJugador + ")";
 		String txtC = cpuFallo ? accionCPU + " (SIN ENERGIA)" : accionCPU + " (" + valCPU + ")";
 		vista.panelCombate.lblInfoCombate.setText(
-			"Tu: " + txtJ + " | CPU: " + txtC +
+			"Turno " + turnos + " | Tu: " + txtJ + " | CPU: " + txtC +
 			" -> Dano infligido: " + danoACPU + " | Recibido: " + danoAJugador
 		);
 
@@ -280,11 +332,18 @@ public class ControladorCombate implements ActionListener {
 			} else {
 				ganaJugador = vidaCPU <= 0;
 			}
-			terminarCombate(ganaJugador);
+			terminarCombate(ganaJugador,false);
+		}
+	}
+	
+	public void finalizarPorTiempo() {
+		if (!combateTerminado) {
+			boolean ganaJugador = vidaJugador >= vidaCPU;
+			terminarCombate(ganaJugador, true);
 		}
 	}
 
-	private void terminarCombate(boolean ganaJugador) {
+	private void terminarCombate(boolean ganaJugador,boolean porTiempo) {
 		combateTerminado = true;
 		jugadorGanoCombate = ganaJugador;
 		habilitarBotonesCombate(false);
@@ -296,6 +355,16 @@ public class ControladorCombate implements ActionListener {
 			vista.panelCombate.lblKOCPU.setVisible(true);
 		}
 
+		jugador.setDanoTotal(jugador.getDanoTotal() + danoRealizadoJugador);
+		if (ganaJugador) {
+			jugador.setVictorias(jugador.getVictorias() + 1);
+			cpu.setDerrotas(cpu.getDerrotas() + 1);
+		} else {
+			jugador.setDerrotas(jugador.getDerrotas() + 1);
+			cpu.setVictorias(cpu.getVictorias() + 1);
+		}
+		GestorDatos.guardarEstadisticas();
+
 		vista.panelCombate.lblDesbloqueo.setText("");
 
 		if (ganaJugador) {
@@ -303,13 +372,13 @@ public class ControladorCombate implements ActionListener {
 			vista.panelCombate.lblTituloResultado.setForeground(new Color(90, 235, 130));
 
 			if (esModoHistoria) {
-				if (!cpu.isDesbloqueado()) {
-					cpu.setDesbloqueado(true);
-					vista.panelCombate.lblDesbloqueo.setText("NUEVO PERSONAJE DESBLOQUEADO: " + cpu.getNombre() + "!");
-				}
 				if (combatesGanadosHistoria == 5) {
 					vista.panelCombate.lblTituloResultado.setText("CAMPEON DEL TORNEO!");
 					vista.panelCombate.btnContinuar.setText("VOLVER AL MENU");
+					if (personajeADesbloquear != null) {
+						personajeADesbloquear.setDesbloqueado(true);
+						vista.panelCombate.lblDesbloqueo.setText("NUEVO PERSONAJE DESBLOQUEADO: " + personajeADesbloquear.getNombre() + "!");
+					}
 				} else {
 					vista.panelCombate.btnContinuar.setText("SIGUIENTE COMBATE");
 				}
@@ -322,7 +391,11 @@ public class ControladorCombate implements ActionListener {
 			vista.panelCombate.btnContinuar.setText(esModoHistoria ? "REINTENTAR HISTORIA" : "VOLVER AL MENU");
 		}
 
-		String resumen = jugador.getNombre() + " VS " + cpu.getNombre() + "\n";
+		String resumen = "ESTADISTICAS DEL COMBATE:\n" +
+			"- Turnos totales: " + turnos + "\n" +
+			"- Dano total realizado: " + danoRealizadoJugador + "\n" +
+			"- Dano total repelido con defensa: " + danoRepelidoJugador + "\n" +
+			"- Acciones usadas -> Atacar: " + ataquesUsados + " | Defender: " + defensasUsadas + " | Descansar: " + descansosUsados + "\n";
 
 		if (esModoHistoria && ganaJugador && combatesGanadosHistoria == 5) {
 			resumen += "\n--- FINAL DE LA HISTORIA DE " + jugador.getNombre() + " ---\n" + jugador.getFinalHistoria();

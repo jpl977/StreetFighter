@@ -11,6 +11,7 @@ public class Controlador implements ActionListener {
 	private ControladorCombate controladorCombate;
 	private ControladorSeleccion controladorSeleccion;
 	private ControladorDescripcion controladorDescripcion;
+	private ControladorEstadisticas controladorEstadisticas;
 
 	public Controlador(Vista vista) {
 		this.vista = vista;
@@ -19,15 +20,18 @@ public class Controlador implements ActionListener {
 		this.controladorSeleccion = new ControladorSeleccion(vista, controladorCombate);
 		this.controladorCombate.setControladorSeleccion(controladorSeleccion);
 		this.controladorDescripcion = new ControladorDescripcion(vista);
+		this.controladorEstadisticas = new ControladorEstadisticas(vista);
 
 		this.vista.panelMenu.btnModoHistoria.addActionListener(this);
 		this.vista.panelMenu.btnEnfrentamiento.addActionListener(this);
 		this.vista.panelMenu.btnDescripcion.addActionListener(this);
 		this.vista.panelMenu.btnAyuda.addActionListener(this);
+		this.vista.panelMenu.btnEstadisticas.addActionListener(this);
 		this.vista.panelMenu.comboBoxDificultad.addActionListener(this);
 
 		this.vista.panelDescripcion.btnVolver.addActionListener(this);
 		this.vista.panelAyuda.btnVolver.addActionListener(this);
+		this.vista.panelEstadisticas.btnVolver.addActionListener(this);
 	}
 
 	@Override
@@ -37,7 +41,6 @@ public class Controlador implements ActionListener {
 		}
 
 		if (e.getSource() == vista.panelMenu.btnModoHistoria) {
-			GestorDatos.resetearDesbloqueosHistoria();
 			controladorSeleccion.abrirSeleccion(true);
 			vista.cardLayout.show(vista.panelContenedor, "PANEL_SELECCION");
 		}
@@ -56,8 +59,14 @@ public class Controlador implements ActionListener {
 			vista.cardLayout.show(vista.panelContenedor, "PANEL_AYUDA");
 		}
 
+		if (e.getSource() == vista.panelMenu.btnEstadisticas) {
+			controladorEstadisticas.actualizarTabla();
+			vista.cardLayout.show(vista.panelContenedor, "PANEL_ESTADISTICAS");
+		}
+
 		if (e.getSource() == vista.panelDescripcion.btnVolver
-				|| e.getSource() == vista.panelAyuda.btnVolver) {
+				|| e.getSource() == vista.panelAyuda.btnVolver
+				|| e.getSource() == vista.panelEstadisticas.btnVolver) {
 			vista.cardLayout.show(vista.panelContenedor, "PANEL_MENU");
 		}
 	}

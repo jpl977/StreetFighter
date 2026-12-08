@@ -1,5 +1,10 @@
 package Modelo;
 
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
 import java.util.ArrayList;
 
 public class GestorDatos {
@@ -10,7 +15,6 @@ public class GestorDatos {
 	public static void cargarPersonajes() {
 		personajes.clear();
 
-		// Los 5 primeros personajes estan desbloqueados inicialmente en Modo Historia
 		personajes.add(new Personaje(
 			"RYU", "JAPON", 26, "1,75 m", "85 kg", 30, 29, 31,
 			"Luchador entrenado por Gouken famoso por su potente Hadoken, golpe ganador con el que derroto a Sagat en el primer torneo y lo hirio gravemente.",
@@ -46,7 +50,6 @@ public class GestorDatos {
 			"imagenes/honda.png", "imagenes/gifs/honda.gif", true
 		));
 
-		// Resto de personajes (bloqueados al iniciar Modo Historia)
 		personajes.add(new Personaje(
 			"DHALSIM", "INDIA", 58, "1,76 m", "65 kg", 27, 34, 29,
 			"Pacifista pero entro a un torneo de lucha para recaudar dinero para su aldea empobrecida. Ha dedicado su vida a la meditacion lo que le permite expulsar fuego por la boca y estirar su cuerpo.",
@@ -116,6 +119,8 @@ public class GestorDatos {
 			"M.Bison aplasta a todos los aspirantes del torneo y consolida el dominio absoluto de Shadaloo sobre el mundo entero.",
 			"imagenes/mbison.png", "imagenes/gifs/mbison.gif", false
 		));
+
+		cargarEstadisticas();
 	}
 
 	public static void resetearDesbloqueosHistoria() {
@@ -137,4 +142,41 @@ public class GestorDatos {
 		return null;
 	}
 
+	public static void guardarEstadisticas() {
+		try {
+			BufferedWriter bw = new BufferedWriter(new FileWriter("estadisticas.csv"));
+			for (Personaje p : personajes) {
+				bw.write(p.getNombre() + ";" + p.getVictorias() + ";" + p.getDerrotas() + ";" + p.getDanoTotal());
+				bw.newLine();
+			}
+			bw.close();
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+	}
+
+	public static void cargarEstadisticas() {
+		File archivo = new File("estadisticas.csv");
+		if (!archivo.exists()) {
+			return;
+		}
+		try {
+			BufferedReader br = new BufferedReader(new FileReader(archivo));
+			String linea;
+			while ((linea = br.readLine()) != null) {
+				String[] partes = linea.split(";");
+				if (partes.length == 4) {
+					Personaje p = buscarPorNombre(partes[0]);
+					if (p != null) {
+						p.setVictorias(Integer.parseInt(partes[1]));
+						p.setDerrotas(Integer.parseInt(partes[2]));
+						p.setDanoTotal(Integer.parseInt(partes[3]));
+					}
+				}
+			}
+			br.close();
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+	}
 }
