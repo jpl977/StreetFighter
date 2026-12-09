@@ -120,6 +120,7 @@ public class ControladorCombate implements ActionListener {
 	}
 
 	private void prepararCombate() {
+		detenerTemporizador();
 		this.vidaJugador = 100;
 		this.cansancioJugador = 100;
 		this.vidaCPU = 100;
