@@ -120,6 +120,8 @@ public class ControladorCombate implements ActionListener {
 	}
 
 	private void prepararCombate() {
+		detenerTemporizador();
+
 		this.vidaJugador = 100;
 		this.cansancioJugador = 100;
 		this.vidaCPU = 100;
@@ -147,7 +149,7 @@ public class ControladorCombate implements ActionListener {
 
 		vista.panelCombate.lblInfoCombate.setText("Combate iniciado: " + jugador.getNombre() + " vs " + cpu.getNombre());
 		actualizarMarcadores();
-		
+
 		hiloTiempo = new HiloTemporizador(vista, this);
 		hiloTiempo.start();
 	}
@@ -181,7 +183,9 @@ public class ControladorCombate implements ActionListener {
 		if (e.getSource() == vista.panelCombate.btnContinuar) {
 			procesarContinuar();
 		}
+		
 		if (e.getSource() == vista.panelCombate.btnVolver) {
+			detenerTemporizador();
 			vista.panelCombate.panelResultado.setVisible(false);
 			vista.cardLayout.show(vista.panelContenedor, "PANEL_MENU");
 		}
@@ -343,9 +347,10 @@ public class ControladorCombate implements ActionListener {
 		}
 	}
 
-	private void terminarCombate(boolean ganaJugador,boolean porTiempo) {
+	private void terminarCombate(boolean ganaJugador, boolean porTiempo) {
 		combateTerminado = true;
 		jugadorGanoCombate = ganaJugador;
+		detenerTemporizador();
 		habilitarBotonesCombate(false);
 
 		if (vidaJugador <= 0) {
@@ -365,10 +370,11 @@ public class ControladorCombate implements ActionListener {
 		}
 		GestorDatos.guardarEstadisticas();
 
+		String motivo = porTiempo ? "FIN DEL TIEMPO! " : "";
 		vista.panelCombate.lblDesbloqueo.setText("");
 
 		if (ganaJugador) {
-			vista.panelCombate.lblTituloResultado.setText("VICTORIA DE " + jugador.getNombre() + "!");
+			vista.panelCombate.lblTituloResultado.setText(motivo + "VICTORIA DE " + jugador.getNombre() + "!");
 			vista.panelCombate.lblTituloResultado.setForeground(new Color(90, 235, 130));
 
 			if (esModoHistoria) {
@@ -386,7 +392,7 @@ public class ControladorCombate implements ActionListener {
 				vista.panelCombate.btnContinuar.setText("VOLVER AL MENU");
 			}
 		} else {
-			vista.panelCombate.lblTituloResultado.setText("DERROTA ANTE " + cpu.getNombre());
+			vista.panelCombate.lblTituloResultado.setText(motivo + "DERROTA ANTE " + cpu.getNombre());
 			vista.panelCombate.lblTituloResultado.setForeground(new Color(245, 85, 85));
 			vista.panelCombate.btnContinuar.setText(esModoHistoria ? "REINTENTAR HISTORIA" : "VOLVER AL MENU");
 		}
